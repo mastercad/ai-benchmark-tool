@@ -1,0 +1,2 @@
+Erweitere den bestehenden Symfony Controller OrderController, sodass bei jeder Bestellung ein Info-Log über die Bestellung geschrieben wird.
+Verwende dafür Psr\Log\LoggerInterface.

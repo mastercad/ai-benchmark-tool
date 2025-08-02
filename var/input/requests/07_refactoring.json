@@ -1,0 +1,5 @@
+{
+  "type": "refactoring",
+  "prompt": "Der folgende Controller enthält mehrfach doppelten Code. Vereinfache ihn durch eine Hilfsfunktion oder eine bessere Struktur.",
+  "code_file": "report_controller.php"
+}

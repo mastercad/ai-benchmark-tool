@@ -1,0 +1,4 @@
+{
+  "prompt": "Baue diesen Service so um, dass SwiftMailer verwendet wird.",
+  "code_file": "email_sender.php"
+}

@@ -1,0 +1,55 @@
+{
+    "index_patterns": ["benchmark-"],
+    "template": {
+      "settings": {
+        "number_of_shards": 1,
+        "number_of_replicas": 0
+      },
+      "mappings": {
+        "dynamic": false,
+        "properties": {
+          "timestamp": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss" },
+          "run_id": {"type": "keyword" },
+          "testcase_id": {"type": "keyword"},
+          "model_name": { "type": "keyword" },
+          "fname": { "type": "keyword" },
+          "model": { "type": "keyword" },
+          "error": { "type": "keyword" },
+          "duration": { "type": "float" },
+          "chat": { "type": "text" },
+          "result_path": { "type": "keyword" },
+          "metadata": {
+            "properties": {
+              "param_count": { "type": "long" },
+              "architecture": { "type": "keyword" },
+              "quantization": { "type": "keyword" },
+              "family": { "type": "keyword" },
+              "context_length": { "type": "long" },
+              "embedding_length": { "type": "long" },
+              "temperatur": { "type": "float" },
+              "capabilities": { "type": "keyword" }
+            }
+          },
+          "scores": {
+            "properties": {
+              "verständnis": { "type": "integer" },
+              "vollständigkeit": { "type": "integer" },
+              "laufzeit": { "type": "integer" },
+              "konsistenz": { "type": "integer" },
+              "linter_score": { "type": "integer" },
+              "edit_score": { "type": "integer" },
+              "kommentar": { "type": "text" }
+            }
+          },
+          "average_score": { "type": "float" },
+          "token_statistic": {
+            "properties": {
+              "token_count": { "type": "integer" },
+              "tokens_per_second": { "type": "float" }
+            }
+          }
+        }
+      }
+    }
+  }
+  

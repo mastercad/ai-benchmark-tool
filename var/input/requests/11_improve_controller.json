@@ -1,0 +1,5 @@
+{
+    "type": "edit",
+    "prompt": "Der folgende Controller ist unsicher und enthält mögliche Bugs. Führe ein Refactoring durch, um ihn stabiler und sauberer zu gestalten",
+    "code_file": "insecure_controller.php"
+}

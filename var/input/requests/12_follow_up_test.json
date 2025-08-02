@@ -1,0 +1,15 @@
+{
+    "type": "edit",
+    "evaluation_instruction": "Diese Aufgabe enthält bestehenden Code. Achte auf exakte Änderungen.\n\nBewerte besonders, ob der alte Code erkannt, verändert, aber nicht überschrieben wurde.",
+    "prompts": [
+        {
+            "prompt": "Erstelle einen Symfony Command, der alle Benutzer anzeigt."
+        },
+        {
+            "prompt": "Kannst du den Command so umbauen, dass er nur aktive Benutzer auflistet?"
+        },
+        {
+            "prompt": "Und gib bitte auch den Namen und die E-Mail-Adresse aus."
+        }
+    ]
+}

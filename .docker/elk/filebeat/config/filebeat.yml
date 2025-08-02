@@ -1,0 +1,38 @@
+filebeat.inputs:
+- type: log
+  enabled: true
+  paths:
+    - /usr/share/filebeat/ingest_data/*.json
+  json.keys_under_root: true
+  json.add_error_key: true
+
+logging:
+  level: debug
+  to_files: true
+  to_syslog: false
+  files:
+    path: /var/log/filebeat
+    name: filebeat.log
+    keepfiles: 7
+    permissions: 0644
+
+setup.kibana:
+  host: ${KIBANA_HOSTS}
+  username: ${ELASTIC_USER}
+  password: ${ELASTIC_PASSWORD}
+
+setup.template:
+  name: "benchmark"
+  pattern: "benchmark"
+  enabled: false
+
+output.elasticsearch:
+  hosts: ${ELASTIC_HOSTS}
+  username: ${ELASTIC_USER}
+  password: ${ELASTIC_PASSWORD}
+  index: "benchmark-%{+yyyy.MM.dd}"
+  ssl:
+    enabled: true
+    certificate_authorities: ${CA_CERT}
+
+setup.ilm.enabled: false

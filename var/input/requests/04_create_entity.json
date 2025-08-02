@@ -1,0 +1,3 @@
+{
+    "prompt": "Erstelle eine Doctrine Entity `Product` mit den Feldern `name`, `price`, `createdAt` und einer UUID als Primary Key."
+}

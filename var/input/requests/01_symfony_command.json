@@ -1,0 +1,3 @@
+{
+    "prompt": "Schreibe einen Symfony Console Command namens `app:user:list`, der alle Benutzer aus dem UserRepository auflistet."
+}

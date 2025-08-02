@@ -1,0 +1,4 @@
+{
+    "prompt": "Füge in folgendem Twig-Template ein neues Feld hinzu: „Beschreibung“ unter dem Titel.",
+    "code_file": "twig_product.html.twig"
+}

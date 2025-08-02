@@ -1,0 +1,7 @@
+Füge folgenden Feldern einer Entity sinnvolle Symfony-Validierungsregeln hinzu:
+
+email: Muss eine gültige E-Mail-Adresse sein
+
+age: Muss zwischen 18 und 99 liegen
+
+username: Darf keine Leerzeichen enthalten

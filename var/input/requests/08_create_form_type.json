@@ -1,0 +1,3 @@
+{
+    "prompt": "Erstelle ein Symfony ProductType Formular mit den Feldern: `name`, `price`, `description`, `availableFrom`. Alle Felder sind Pflichtfelder."
+}

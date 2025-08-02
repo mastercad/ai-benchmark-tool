@@ -1,0 +1,4 @@
+{
+  "prompt": "Im folgenden Service fehlt die Nullprüfung. Füge diese sinnvoll ein und verbessere die Fehlerbehandlung:",
+  "code_file": "notifier.php"
+}
