@@ -1,7 +1,7 @@
 import re
 import os
 
-CONFIG_FILE = "config/app_config.py"
+from src import config_manager
 
 class Colors:
     HEADER = '\033[95m'
@@ -14,91 +14,65 @@ class Colors:
     BOLD = '\033[1m'
     UNDERLINE = '\033[4m'
 
-def read_config():
-    config = {}
-    original_lines = {}
-
-    with open(CONFIG_FILE, "r") as f:
-        for line in f:
-            match_env = re.match(r'^(\w+)\s*=\s*os\.environ\.get\([\'"]\w+[\'"],\s*[\'"](.+)[\'"]\)', line)
-            match_plain = re.match(r'^(\w+)\s*=\s*[\'"]?(.+?)[\'"]?\s*(#.*)?$', line)
-
-            if match_env:
-                key, default = match_env.groups()
-                config[key] = default.strip()
-                original_lines[key] = line
-            elif match_plain:
-                key, value, _ = match_plain.groups()
-                config[key] = value.strip()
-                original_lines[key] = line
-
-    return config, original_lines
-
-
-def write_config(updated_config, original_lines):
-    with open(CONFIG_FILE, "w") as f:
-
-        f.write('import os \n\n')
-
-        for key in original_lines:
-            original = original_lines[key]
-            new_value = updated_config[key]
-
-            if "os.environ.get" in original:
-                updated_line = re.sub(
-                    r'os\.environ\.get\((["\']\w+["\']),\s*["\'].*?["\']\)',
-                    f'os.environ.get(\\1, "{new_value}")',
-                    original
-                )
-                f.write(updated_line)
-            else:
-                f.write(f'{key} = "{new_value}"\n')
-
 def list_testcases(prompt_dir):
     files = sorted(f for f in os.listdir(prompt_dir) if f.endswith(".json"))
     return files
 
-def parse_selection(input_str, total):
+def parse_selection(input_str, max_index):
+    if not input_str:
+        return list(range(max_index))  # Alle
+
     selected = set()
-    if not input_str.strip():
-        return list(range(total))  # Alle
     parts = input_str.split(",")
     for part in parts:
+        part = part.strip()
         if "-" in part:
-            start, end = map(int, part.split("-"))
-            selected.update(range(start - 1, end))
+            try:
+                start, end = map(int, part.split("-"))
+                if start <= end:
+                    selected.update(range(start - 1, end))
+            except ValueError:
+                continue  # Ungültigen Bereich einfach ignorieren
         else:
-            selected.add(int(part.strip()) - 1)
-    return sorted([i for i in selected if 0 <= i < total])
+            try:
+                index = int(part)
+                selected.add(index - 1)
+            except ValueError:
+                continue  # Ungültige Zahl ignorieren
+
+    return [i for i in sorted(selected) if 0 <= i < max_index]
+
+def clear_screen():
+    os.system('cls' if os.name == 'nt' else 'clear')
 
 def display_menu():
+    clear_screen()
+        
     print(f"\n{Colors.BOLD}{Colors.OKGREEN}🔧 KI-Benchmarktool Konfiguration{Colors.ENDC}\n")
     
-    updated_config = {}
+    config_manager.load_config()
 
-    config, original_lines = read_config()
-
-    for key, current_value in config.items():
+    for key, current_value in config_manager.get_config().items():
         prompt = f"{Colors.OKBLUE}{key}{Colors.ENDC} [{Colors.WARNING}{current_value}{Colors.ENDC}]: "
         user_input = input(prompt).strip()
-        updated_config[key] = user_input if user_input else current_value
+        if not user_input.strip(): 
+            user_input = current_value
 
-    write_config(updated_config, original_lines)
+        if user_input != current_value:
+            config_manager.update_config(key, user_input)
 
     print(f"\n{Colors.BOLD}{Colors.OKCYAN}📂 Verfügbare Testfälle:{Colors.ENDC}")
-    testcases = list_testcases(config["REQUESTS_DIR"])
-    for i, tc in enumerate(testcases, 1):
-        print(f"  {Colors.OKGREEN}{i}.{Colors.ENDC} {tc}")
+    testcases = list_testcases(config_manager.get_value("REQUESTS_DIR"))
+    for index, testcase in enumerate(testcases, 1):
+        print(f"  {Colors.OKGREEN}{index}.{Colors.ENDC} {testcase}")
 
     prompt_selection = (f"\n{Colors.BOLD}Welche Testfälle ausführen?{Colors.ENDC} "
                         f"({Colors.WARNING}z. B. 1,3-4 oder Enter für alle{Colors.ENDC}): ")
     selection_input = input(prompt_selection).strip()
 
     selected_indices = parse_selection(selection_input, len(testcases))
-    selected_files = [testcases[i] for i in selected_indices]
+    selected_testcases = [testcases[index] for index in selected_indices]
 
-    config["SELECTED_TESTCASES"] = selected_files
+    print(f"\n{Colors.OKGREEN}Ausgewählte Testfälle:{Colors.ENDC} {', '.join(selected_testcases) if selected_testcases else 'Alle'}\n")
 
-    print(f"\n{Colors.OKGREEN}Ausgewählte Testfälle:{Colors.ENDC} {', '.join(selected_files) if selected_files else 'Alle'}\n")
-
-    return config
+    return selected_testcases

@@ -1,8 +1,8 @@
 from src.infos import model
-from config.app_config import OLLAMA_HOST
+from src import config_manager
 
 def generate(model_name: str) -> dict:
-    model_info = model.retrieve_model_info(model_name, OLLAMA_HOST);
+    model_info = model.retrieve_model_info(model_name, config_manager.get_value("OLLAMA_HOST"));
 
     param_count = model_info.get("model_info", {}).get("general.parameter_count", None)
     architecture = model_info.get("model_info", {}).get("general.architecture", None)
@@ -20,7 +20,7 @@ def generate(model_name: str) -> dict:
         "family": family,
         "context_length": context_length,
         "embedding_length": embedding_length,
-        "temperatur": temperatur,
+        "temperatur": float(temperatur) if temperatur is not None else 0.0,
         "capabilities": capabilities
     }
 

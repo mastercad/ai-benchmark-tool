@@ -1,5 +1,5 @@
 services:
-  benchmark:
+  runner:
     build:
       context: .
       dockerfile: ./.docker/app/Dockerfile
@@ -10,8 +10,8 @@ services:
       - GROUP_ID=${GID}
       - OLLAMA_HOST=http://192.168.178.23:11434
     volumes:
-      - ./var/input:/app/input
-      - ./var/output:/app/output
+      - ./var/input:/app/var/input
+      - ./var/output:/app/var/output
     extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
@@ -87,7 +87,7 @@ services:
       co.elastic.logs/module: elasticsearch
     volumes:
       - certs:/usr/share/elasticsearch/config/certs
-      - esdata:/usr/share/elasticsearch/data
+      - elasticdata:/usr/share/elasticsearch/data
     ports:
       - ${ES_PORT}:9200
     environment:
@@ -186,7 +186,7 @@ services:
 volumes:
   certs:
     driver: local
-  esdata:
+  elasticdata:
     driver: local
   kibanadata:
     driver: local

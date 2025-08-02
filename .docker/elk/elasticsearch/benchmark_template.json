@@ -6,7 +6,7 @@
         "number_of_replicas": 0
       },
       "mappings": {
-        "dynamic": false,
+        "dynamic": "strict",
         "properties": {
           "timestamp": { "type": "date", "format": "yyyy-MM-dd HH:mm:ss" },
           "run_id": {"type": "keyword" },
@@ -14,7 +14,10 @@
           "model_name": { "type": "keyword" },
           "fname": { "type": "keyword" },
           "model": { "type": "keyword" },
-          "error": { "type": "keyword" },
+          "error": { 
+            "type": "keyword",
+            "null_value": "NULL"
+          },
           "duration": { "type": "float" },
           "chat": { "type": "text" },
           "result_path": { "type": "keyword" },
@@ -32,12 +35,13 @@
           },
           "scores": {
             "properties": {
-              "verständnis": { "type": "integer" },
-              "vollständigkeit": { "type": "integer" },
-              "laufzeit": { "type": "integer" },
-              "konsistenz": { "type": "integer" },
-              "linter_score": { "type": "integer" },
-              "edit_score": { "type": "integer" },
+              "verständnis": { "type": "float" },
+              "qualität": { "type": "float" },
+              "vollständigkeit": { "type": "float" },
+              "laufzeit": { "type": "float" },
+              "konsistenz": { "type": "float" },
+              "linter_score": { "type": "float" },
+              "edit_score": { "type": "float" },
               "kommentar": { "type": "text" }
             }
           },

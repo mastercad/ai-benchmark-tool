@@ -2,15 +2,16 @@ import requests
 import re
 
 from src.extractors import json_extractor
-from config.app_config import EVALUATOR_HOST, EVALUATOR_MODEL
+from src import config_manager
 
 REQUIRED_KEYS = {
     "verständnis",
+    "qualität",
     "vollständigkeit",
     "laufzeit",
     "konsistenz",
-    "edit_score",
-    "linter_score"
+    "linter_score",
+    "edit_score"
 }
 
 CATEGORY_WEIGHTS = {
@@ -42,6 +43,7 @@ Antworte ausschließlich im folgenden JSON-Format und nur auf {language.strip()}
 
 {{
   "verständnis": <0-10>,
+  "qualität": <0-10>,
   "vollständigkeit": <0-10>,
   "laufzeit": <0-10>,
   "konsistenz": <0-10>,
@@ -57,9 +59,9 @@ Antworte ausschließlich im folgenden JSON-Format und nur auf {language.strip()}
 
     try:
         response = requests.post(
-            f"{EVALUATOR_HOST}/api/generate",
+            f"{config_manager.get_value('EVALUATOR_HOST')}/api/generate",
             json={
-                "model": EVALUATOR_MODEL,
+                "model": config_manager.get_value("EVALUATOR_MODEL"),
                 "prompt": eval_prompt,
                 "stream": False
             },
@@ -86,11 +88,13 @@ Antworte ausschließlich im folgenden JSON-Format und nur auf {language.strip()}
     except Exception as e:
         print(f"⚠️ Fehler bei der Bewertung mit LLM: {e}")
         return {
-            "verständnis": 0,
-            "vollständigkeit": 0,
-            "laufzeit": max(0, 10 - int(duration)),
-            "konsistenz": 0,
-            "linter_score": 0,
+            "verständnis": 0.0,
+            "qualität": 0.0,
+            "vollständigkeit": 0.0,
+            "laufzeit": float(duration),
+            "konsistenz": 0.0,
+            "linter_score": 0.0,
+            "edit_score": 0.0,
             "kommentar": f"Bewertung fehlgeschlagen: {e}"
         }
 

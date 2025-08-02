@@ -1,58 +1,6 @@
 import json
 import re
 
-def extract_first_json_block(text: str) -> str:
-    depth = 0
-    in_string = False
-    start_index = None
-
-    for i, char in enumerate(text):
-        if char == '"' and (i == 0 or text[i - 1] != "\\"):
-            in_string = not in_string
-        if not in_string:
-            if char == '{':
-                if depth == 0:
-                    start_index = i
-                depth += 1
-            elif char == '}':
-                depth -= 1
-                if depth == 0 and start_index is not None:
-                    return text[start_index:i+1]
-    raise ValueError("❌ Kein gültiger JSON-Block gefunden.")
-
-def extract_valid_json_block(text: str) -> str:
-    depth = 0
-    in_string = False
-    escape = False
-    start_index = None
-
-    for i, char in enumerate(text):
-        if char == '"' and not escape:
-            in_string = not in_string
-        elif char == '\\' and in_string:
-            escape = not escape
-            continue
-        else:
-            escape = False
-
-        if not in_string:
-            if char == '{':
-                if depth == 0:
-                    start_index = i
-                depth += 1
-            elif char == '}':
-                depth -= 1
-                if depth == 0 and start_index is not None:
-                    json_candidate = text[start_index:i+1]
-                    try:
-                        # Testen, ob es sich wirklich um valides JSON handelt
-                        json.loads(json_candidate)
-                        return json_candidate
-                    except json.JSONDecodeError:
-                        continue
-
-    raise ValueError("❌ Kein valides JSON im LLM-Output gefunden.")
-
 def extract_json_and_rest(text: str) -> tuple[dict, str]:
     depth = 0
     in_string = False

@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 import requests
 import os
 import time
@@ -6,6 +8,7 @@ import uuid
 
 from datetime import datetime
 
+from src import config_manager
 from src import menu
 from src.evaluation import evaluator
 from src.statistic import model_statistic as model_statistic_generator
@@ -13,20 +16,47 @@ from src.calculators import average_score as average_score_calculator
 from src.calculators import token_statistic
 from src.reports import generate_command_run_report, generate_summary_report
 from src.logger import elk
-from config.app_config import OLLAMA_HOST, REQUESTS_DIR, PROMPTS_DIR, SNIPPETS_DIR, RESULTS_DIR
 
 TIMEOUT = 600
+_run_id = None
+
+def prepare_application():
+    cleaned = False
+    if config_manager.get_value('CLEANUP_LOGS') is True:
+        cleaned = True
+        clean_up_folder(config_manager.get_value('ELK_LOGS_DIR'))
+
+    if config_manager.get_value('CLEANUP_REPORTS') is True:
+        cleaned = True
+        clean_up_folder(config_manager.get_value('REPORTS_DIR'))
+
+    if config_manager.get_value('CLEANUP_RESULTS') is True:
+        cleaned = True
+        clean_up_folder(config_manager.get_value('RESULTS_DIR'))
+
+    if cleaned is True:
+        print("CLEANUP erfolgreich!\n")
+
+def clean_up_folder(folder_path: str):
+    print(f"CLEANUP {folder_path}...")
+    for file in os.listdir(folder_path):
+        file_path = os.path.join(folder_path, file)
+        if os.path.isdir(file_path):
+            clean_up_folder(file_path)
+            os.rmdir(file_path)
+        else:
+            os.remove(file_path)
 
 def list_models():
-    r = requests.get(f"{OLLAMA_HOST}/api/tags")
-    return [m["name"] for m in r.json().get("models", [])]
+    result = requests.get(f"{config_manager.get_value('OLLAMA_HOST')}/api/tags")
+    return [model["name"] for model in result.json().get("models", [])]
 
 def load_prompts(selected_testcases: list[str] = []):
     prompts = []
     selected_set = set(selected_testcases)
-    for fname in sorted(os.listdir(REQUESTS_DIR)):
+    for fname in sorted(os.listdir(config_manager.get_value("REQUESTS_DIR"))):
         if not selected_testcases or fname in selected_set:
-            with open(os.path.join(REQUESTS_DIR, fname), "r") as f:
+            with open(os.path.join(config_manager.get_value("REQUESTS_DIR"), fname), "r") as f:
                 prompts.append((fname, f.read()))
     return prompts
 
@@ -41,7 +71,7 @@ def preload_model(model_name: str, host: str) -> bool:
                 "stream": False,
                 "num_predict": 1  # minimaler Token-Request
             },
-            timeout=TIMEOUT
+            timeout=config_manager.get_value("TIMEOUT", TIMEOUT, int)
         )
         if res.status_code == 200:
             print(f"✅ Modell {model_name} geladen.")
@@ -57,7 +87,7 @@ def preload_model(model_name: str, host: str) -> bool:
 
     return True
 
-def call_model(model_name: str, prompt: str, history: str = "") -> str:
+def call_model(model_name: str, prompt: str) -> str:
 
     max_attempts = 3
     attempt = 0;
@@ -69,7 +99,7 @@ def call_model(model_name: str, prompt: str, history: str = "") -> str:
     while attempt <= max_attempts:
         try:
             response = requests.post(
-                f"{OLLAMA_HOST}/api/generate",
+                f"{config_manager.get_value('OLLAMA_HOST')}/api/generate",
                 json={
                     "model": model_name,
                     "prompt": prompt,
@@ -79,7 +109,7 @@ def call_model(model_name: str, prompt: str, history: str = "") -> str:
                         "seed": 42
                     }
                 },
-                timeout=TIMEOUT
+                timeout=config_manager.get_value("TIMEOUT", TIMEOUT, int)
             )
             response.raise_for_status()
 
@@ -122,14 +152,15 @@ def call_model(model_name: str, prompt: str, history: str = "") -> str:
     }
 
 def run_model_test(model_name, prompts):
-    model_dir = os.path.join(RESULTS_DIR, model_name.replace(":", "_").replace("/", "_"))
+    global _run_id
+
+    model_dir = os.path.join(config_manager.get_value("RESULTS_DIR"), model_name.replace(":", "_").replace("/", "_"))
     os.makedirs(model_dir, exist_ok=True)
-    run_id = str(uuid.uuid4())
 
     results = []
     model_statistic = model_statistic_generator.generate(model_name)
 
-    if preload_model(model_name, OLLAMA_HOST) is False:
+    if preload_model(model_name, config_manager.get_value("OLLAMA_HOST")) is False:
         return False
 
     for fname, json_content in prompts:
@@ -166,11 +197,13 @@ def run_model_test(model_name, prompts):
         result_path = os.path.join(model_dir, fname.replace(".json", ".output.txt"))
          
         scores = {
-            "verständnis": 0,
-            "vollständigkeit": 0,
-            "laufzeit": max(0, 10 - int(duration)),
-            "konsistenz": 0,
-            "linter_score": 0,
+            "verständnis": 0.0,
+            "qualität": 0.0,
+            "vollständigkeit": 0.0,
+            "laufzeit": float(duration),
+            "konsistenz": 0.0,
+            "linter_score": 0.0,
+            "edit_score": 0.0,
             "kommentar": "," . join(response_result.get('error_messages', []))
         }
         average_score = 0
@@ -182,16 +215,16 @@ def run_model_test(model_name, prompts):
 
         result = {
             'timestamp': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            'run_id': run_id,
+            'run_id': _run_id,
             'fname': fname,
             'model': model_name,
             'error': error_msg,
-            'duration': duration,
+            'duration': float(duration),
             'chat': joined_output,
             'result_path': result_path,
             'metadata': model_statistic,
-            'scores': scores,
-            'average_score': average_score,
+            'scores': ensure_float_values_in_scores(scores),
+            'average_score': float(average_score),
             'token_statistic': token_statistic.calculate_token_statistic(model_name, joined_output, duration)
         }
 
@@ -208,6 +241,16 @@ def run_model_test(model_name, prompts):
     generate_command_run_report.save_markdown_report(model_name, results)
 
     return results
+
+def ensure_float_values_in_scores(scores: dict) -> dict:
+    converted_scores = {}
+    for key, value in scores.items():
+        try:
+            converted_scores[key] = float(value)
+        except (TypeError, ValueError):
+            # Skippe ungültige Werte
+            continue
+    return converted_scores
 
 def generate_prompt_list(json_content: object) -> str:
 
@@ -238,25 +281,35 @@ def generate_prompt(prompt_entry: object) -> str:
     return prompt_content
 
 def load_prompt_file(prompt_file: str) -> str:
-    with open(os.path.join(REQUESTS_DIR, prompt_file), "r") as f:
+    with open(os.path.join(config_manager.get_value("PROMPTS_DIR"), prompt_file), "r") as f:
         return f.read()
 
 def load_code_file(code_file: str) -> str:
-    with open(os.path.join(SNIPPETS_DIR, code_file), "r") as f:
+    with open(os.path.join(config_manager.get_value("SNIPPETS_DIR"), code_file), "r") as f:
         return f.read()
 
 def main():
-    config = menu.display_menu()
+    global _run_id
 
-    models = list_models()
-    prompts = load_prompts(config["SELECTED_TESTCASES"])
+    try:
+        selected_testcases = menu.display_menu()
 
-    all_results = {}
-    for model in models:
-        results = run_model_test(model, prompts)
-        all_results[model] = results
+        prepare_application();
 
-    generate_summary_report.generate_markdown_report_summary(all_results)
+        models = list_models()
+        prompts = load_prompts(selected_testcases)
+
+        all_results = {}
+        _run_id = str(uuid.uuid4())
+
+        for model in models:
+            results = run_model_test(model, prompts)
+            all_results[model] = results
+
+        generate_summary_report.generate_markdown_report_summary(all_results, _run_id)
+    except KeyboardInterrupt:
+        print("\n\n🚪 Abbruch durch Benutzer (Strg+C). Auf Wiedersehen!")
+        exit(0)
 
 if __name__ == "__main__":
     main()
